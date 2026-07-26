@@ -94,13 +94,11 @@ class MainActivity : AppCompatActivity() {
                     sessionManager.saveUserExtraPermissions(dacQuyenMoi)
                 }
             }
-
             override fun onFailure(call: Call<PermissionResponse>, t: Throwable) {
                 Toast.makeText(this@MainActivity, "Không thể cập nhật quyền hạn từ máy chủ", Toast.LENGTH_SHORT).show()
             }
         })
     }
-
     private fun loadFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .replace(R.id.frame_container, fragment)

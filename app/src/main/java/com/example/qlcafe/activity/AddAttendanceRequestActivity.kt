@@ -86,6 +86,14 @@ class AddAttendanceRequestActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            // Kiểm tra giờ bắt đầu < giờ kết thúc
+            val startMin = parseTimeToMinutes(startTime)
+            val endMin = parseTimeToMinutes(endTime)
+            if (startMin == -1 || endMin == -1 || startMin >= endMin) {
+                Toast.makeText(this, "Giờ bắt đầu ca phải nhỏ hơn giờ kết thúc ca!", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             // Gói dữ liệu
             val request = AddAttendanceRequest(userId, branch, dateForDatabase, shift, startTime, endTime, note)
 
@@ -124,5 +132,16 @@ class AddAttendanceRequestActivity : AppCompatActivity() {
         TimePickerDialog(this, { _, hourOfDay, minute ->
             edt.setText(String.format("%02d:%02d", hourOfDay, minute))
         }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true).show()
+    }
+
+    private fun parseTimeToMinutes(timeStr: String): Int {
+        return try {
+            val parts = timeStr.split(":")
+            if (parts.size >= 2) {
+                parts[0].trim().toInt() * 60 + parts[1].trim().toInt()
+            } else -1
+        } catch (e: Exception) {
+            -1
+        }
     }
 }

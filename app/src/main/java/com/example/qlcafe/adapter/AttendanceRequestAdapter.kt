@@ -47,20 +47,27 @@ class AttendanceRequestAdapter(
 
         val parts = don.request_date.split("-")
         holder.tvDate.text = if (parts.size == 3) "${parts[2]}/${parts[1]}/${parts[0]}" else don.request_date
-        holder.tvShift.text = "${don.branch} - ${don.shift_name}"
+        
+        val namePrefix = if (!don.username.isNullOrEmpty()) "NV: ${don.username} | " else ""
+        holder.tvShift.text = "$namePrefix${don.branch} - ${don.shift_name}"
         val startTime = don.start_time.take(5)
         val endTime = don.end_time.take(5)
         holder.tvTime.text = "$startTime - $endTime"
 
-        // LOGIC HIỆN NÚT DUYỆT: Chỉ dành cho Quản lý (manager) và đơn ở trạng thái "pending"
-        if (userRole == "manager" && don.status == "pending") {
+        // Kiểm tra xem người dùng đăng nhập có phải Quản lý hoặc Admin không
+        val isManagerOrAdmin = userRole.equals("ADMIN", ignoreCase = true) ||
+                               userRole.equals("QUAN_LY", ignoreCase = true) ||
+                               userRole.equals("manager", ignoreCase = true)
+
+        // LOGIC HIỆN NÚT DUYỆT / TỪ CHỐI: Cho Quản lý & Admin khi đơn ở trạng thái "pending"
+        if (isManagerOrAdmin && don.status == "pending") {
             holder.layoutActions.visibility = View.VISIBLE
         } else {
             holder.layoutActions.visibility = View.GONE
         }
 
-        // LOGIC HIỆN NÚT SỬA/XÓA: Chỉ dành cho Nhân viên (không phải manager) và đơn ở trạng thái "pending"
-        if (userRole != "manager" && don.status == "pending") {
+        // LOGIC HIỆN NÚT SỬA / XÓA: Cho Nhân viên khi đơn ở trạng thái "pending"
+        if (!isManagerOrAdmin && don.status == "pending") {
             holder.layoutStaffActions.visibility = View.VISIBLE
         } else {
             holder.layoutStaffActions.visibility = View.GONE

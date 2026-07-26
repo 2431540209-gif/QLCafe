@@ -21,7 +21,8 @@ data class AttendanceRequest(
     val start_time: String,
     val end_time: String,
     val note: String?,
-    val status: String // "pending", "approved", "rejected"
+    val status: String, // "pending", "approved", "rejected"
+    val username: String? = null
 )
 data class UpdateStatusRequest(
     val request_id: Int,
