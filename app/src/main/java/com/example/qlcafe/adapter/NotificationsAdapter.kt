@@ -12,7 +12,6 @@ import com.example.qlcafe.R
 
 class NotificationsAdapter(
     private val dsThongBao: MutableList<ThongBao>,
-    //private val userRole: String, // Thêm quyền
     private val onItemClick: (ThongBao) -> Unit,
     private val onItemLongClick: (Int, ThongBao)-> Unit
 ) : RecyclerView.Adapter<NotificationsAdapter.ThongBaoViewHolder>() {

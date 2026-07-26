@@ -22,7 +22,9 @@ import com.google.android.material.textfield.TextInputEditText
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 
 class FragmentDangKyLich : Fragment() {
 
@@ -74,28 +76,37 @@ class FragmentDangKyLich : Fragment() {
             "Ca sáng (07:00 - 12:00)", 
             "Ca chiều (12:00 - 17:00)", 
             "Ca tối (17:00 - 22:00)",
+            "Ca phát sinh"
         )
         val shiftAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, shifts)
         spnShift.setAdapter(shiftAdapter)
 
-        // Tự động điền giờ khi chọn ca làm việc chuẩn
+        // Tự động điền giờ và khóa/mở khóa chọn giờ tùy ca làm
         spnShift.setOnItemClickListener { _, _, position, _ ->
             when (position) {
                 0 -> {
                     edtStartTime.setText("07:00")
                     edtEndTime.setText("12:00")
+                    disableTimePicker(edtStartTime)
+                    disableTimePicker(edtEndTime)
                 }
                 1 -> {
                     edtStartTime.setText("12:00")
                     edtEndTime.setText("17:00")
+                    disableTimePicker(edtStartTime)
+                    disableTimePicker(edtEndTime)
                 }
                 2 -> {
                     edtStartTime.setText("17:00")
                     edtEndTime.setText("22:00")
+                    disableTimePicker(edtStartTime)
+                    disableTimePicker(edtEndTime)
                 }
                 3 -> {
                     edtStartTime.setText("")
                     edtEndTime.setText("")
+                    enableTimePicker(edtStartTime)
+                    enableTimePicker(edtEndTime)
                 }
             }
         }
@@ -109,9 +120,13 @@ class FragmentDangKyLich : Fragment() {
             }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show()
         }
 
-        // 5. Bật chọn giờ (TimePickerDialog)
-        edtStartTime.setOnClickListener { openTimePicker(edtStartTime) }
-        edtEndTime.setOnClickListener { openTimePicker(edtEndTime) }
+        // 5. Bật chọn giờ (TimePickerDialog) - chỉ cho ca phát sinh
+        edtStartTime.setOnClickListener { 
+            if (spnShift.text.toString() == "Ca phát sinh") openTimePicker(edtStartTime) 
+        }
+        edtEndTime.setOnClickListener { 
+            if (spnShift.text.toString() == "Ca phát sinh") openTimePicker(edtEndTime) 
+        }
 
         // 6. Xử lý sự kiện gửi yêu cầu đăng ký lịch
         btnSubmitRequest.setOnClickListener {
@@ -131,6 +146,33 @@ class FragmentDangKyLich : Fragment() {
             if (userId == -1) {
                 Toast.makeText(requireContext(), "Lỗi: Không tìm thấy ID tài khoản để đăng ký!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
+            }
+
+            // Kiểm tra giờ bắt đầu < giờ kết thúc
+            val startMin = parseTimeToMinutes(startTime)
+            val endMin = parseTimeToMinutes(endTime)
+            if (startMin == -1 || endMin == -1 || startMin >= endMin) {
+                Toast.makeText(requireContext(), "Giờ bắt đầu ca phải nhỏ hơn giờ kết thúc ca!", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // Kiểm tra ngày và giờ đăng ký so với hiện tại
+            val calendarNow = Calendar.getInstance()
+            val sdfDate = SimpleDateFormat("yyyy-MM-DD", Locale.getDefault())
+            val todayStr = String.format(Locale.getDefault(), "%04d-%02d-%02d", 
+                calendarNow.get(Calendar.YEAR), 
+                calendarNow.get(Calendar.MONTH) + 1, 
+                calendarNow.get(Calendar.DAY_OF_MONTH))
+
+            if (dateForDatabase < todayStr) {
+                Toast.makeText(requireContext(), "Không thể đăng ký lịch làm việc cho ngày trong quá khứ!", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            } else if (dateForDatabase == todayStr) {
+                val currentMin = calendarNow.get(Calendar.HOUR_OF_DAY) * 60 + calendarNow.get(Calendar.MINUTE)
+                if (startMin <= currentMin) {
+                    Toast.makeText(requireContext(), "Không thể đăng ký ca làm việc có giờ bắt đầu đã trôi qua!", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
             }
 
             // Gói dữ liệu gửi lên API PHP
@@ -166,10 +208,32 @@ class FragmentDangKyLich : Fragment() {
         }
     }
 
+    private fun disableTimePicker(editText: TextInputEditText) {
+        editText.isFocusable = false
+        editText.isClickable = false
+        editText.keyListener = null
+    }
+
+    private fun enableTimePicker(editText: TextInputEditText) {
+        editText.isFocusable = true
+        editText.isClickable = true
+    }
+
     private fun openTimePicker(editText: TextInputEditText) {
         val calendar = Calendar.getInstance()
         TimePickerDialog(requireContext(), { _, hourOfDay, minute ->
             editText.setText(String.format("%02d:%02d", hourOfDay, minute))
         }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true).show()
+    }
+
+    private fun parseTimeToMinutes(timeStr: String): Int {
+        return try {
+            val parts = timeStr.split(":")
+            if (parts.size >= 2) {
+                parts[0].trim().toInt() * 60 + parts[1].trim().toInt()
+            } else -1
+        } catch (e: Exception) {
+            -1
+        }
     }
 }
